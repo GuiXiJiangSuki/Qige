@@ -29,7 +29,8 @@ jobs:
       - name: Install Inno Setup
         shell: pwsh
         run: |
-          choco install innosetup --yes --no-progress || $null = $true
+          # PowerShell 不支持 `cmd || $null = $true` 这种写法，用 try/catch 包住
+          try { choco install innosetup --yes --no-progress } catch { Write-Host "choco 安装失败: $_" }
 
           $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
           if (-not (Test-Path $iscc)) { $iscc = 'C:\Program Files\Inno Setup 6\ISCC.exe' }
