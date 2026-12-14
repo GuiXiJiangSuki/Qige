@@ -96,12 +96,21 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          Get-ChildItem -Path artifacts/releases -Recurse -Include *.exe,*.zip |
+          # ⚠️ 安装包在 artifacts/installers/，便携版在 artifacts/releases/，
+          #    两个目录都要扫，否则漏掉 setup.exe。
+          Get-ChildItem -Path artifacts -Recurse -Include *.zip |
+            Where-Object { $_.Directory.Name -eq 'releases' } |
             ForEach-Object {
-              Write-Host "Found: $($_.FullName)  $([math]::Round($_.Length/1MB,2)) MB"
+              Write-Host "Found zip: $($_.Name)  $([math]::Round($_.Length/1MB,2)) MB"
               Copy-Item $_.FullName -Destination out/
             }
-          Get-ChildItem out
+          Get-ChildItem -Path artifacts/installers -Recurse -Include *.exe -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              Write-Host "Found installer: $($_.Name)  $([math]::Round($_.Length/1MB,2)) MB"
+              Copy-Item $_.FullName -Destination out/
+            }
+          Write-Host "--- out 目录 ---"
+          Get-ChildItem out | Format-Table Name, Length
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
