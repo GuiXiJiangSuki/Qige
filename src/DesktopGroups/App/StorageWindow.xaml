@@ -1,4 +1,4 @@
-<Window x:Class="DesktopGroups.StorageWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:DesktopGroups" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" Title="栖格 Qige · 桌面管理" Width="1200" Height="780" MinWidth="1100" MinHeight="710" WindowStyle="None" Background="{DynamicResource PaletteWindowSurface}" Foreground="{DynamicResource PaletteText}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="12" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" PreviewKeyDown="ManagerKeyDown">
+﻿<Window x:Class="DesktopGroups.StorageWindow" x:ClassModifier="internal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:DesktopGroups" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" Title="栖格 Qige · 桌面管理" Width="1200" Height="780" MinWidth="1100" MinHeight="710" WindowStyle="None" Background="{DynamicResource PaletteWindowSurface}" Foreground="{DynamicResource PaletteText}" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="12" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" PreviewKeyDown="ManagerKeyDown">
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="52" ResizeBorderThickness="6" CornerRadius="12" GlassFrameThickness="0" />
   </shell:WindowChrome.WindowChrome>
@@ -819,9 +819,13 @@
                     <TextBlock Text="启动和布局偏好，与当前选择的抽屉无关。" Foreground="{DynamicResource PaletteQuiet}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,22" />
                     <Border Style="{StaticResource Card}">
                       <StackPanel>
-                        <TextBlock Text="启动" FontWeight="SemiBold" Margin="0,0,0,14" />
+                        <TextBlock Text="启动和关闭" FontWeight="SemiBold" Margin="0,0,0,14" />
                         <CheckBox x:Name="StartupBox" Content="登录 Windows 后自动启动栖格" Click="StartupClick" Margin="0" />
                         <TextBlock x:Name="StartupSettingsNote" Text="登录后优先恢复桌面抽屉，在系统托盘运行；点击托盘打开管理面板。" Foreground="{DynamicResource PaletteQuiet}" FontSize="11" TextWrapping="Wrap" LineHeight="18" Margin="21,8,0,0" />
+                        <CheckBox x:Name="StartMinimizedBox" Content="登录时保持栖格在后台运行" Click="StartMinimizedClick" Margin="0,16,0,0" />
+                        <TextBlock Text="登录后不弹出管理面板，直接最小化到通知区域。" Foreground="{DynamicResource PaletteQuiet}" FontSize="11" TextWrapping="Wrap" LineHeight="18" Margin="21,8,0,0" />
+                        <CheckBox x:Name="CloseMinimizesBox" Content="关闭时保持栖格在后台运行" Click="CloseMinimizesClick" Margin="0,16,0,0" />
+                        <TextBlock Text="关闭窗口时最小化到通知区域，不再询问，桌面抽屉继续运行。" Foreground="{DynamicResource PaletteQuiet}" FontSize="11" TextWrapping="Wrap" LineHeight="18" Margin="21,8,0,0" />
                       </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">

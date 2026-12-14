@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Xml.Linq;
 
@@ -39,10 +39,17 @@ internal sealed class LogonStartup(string executable, string dataRoot, string co
     {
         var root = XElement.Parse(xml);
         var actions = root.Element(Ns + "Actions")?.Elements().ToArray();
+        var args = actions is { Length: 1 } ? actions[0].Element(Ns + "Arguments")?.Value : null;
+        // 两种参数形式都视为本程序注册的合法任务：
+        //   带 --background  = 登录后静默进托盘
+        //   不带             = 登录后打开管理面板
+        var argsOk = args == Arguments
+            || args == $"--data-dir \"{dataRoot}\""
+            || args == $"--data-dir \"{dataRoot}\" --background";
         return root.Element(Ns + "RegistrationInfo")?.Element(Ns + "Source")?.Value == "Qige"
             && actions is { Length: 1 } && actions[0].Name == Ns + "Exec"
             && actions[0].Element(Ns + "Command")?.Value == executable
-            && actions[0].Element(Ns + "Arguments")?.Value == Arguments;
+            && argsOk;
     }
 
     public void Write(string name, string value)

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 
 namespace DesktopGroups;
@@ -20,6 +20,14 @@ internal sealed class DrawerSettings
     public int Version { get; set; } = 1;
     public bool SnapEnabled { get; set; } = true;
     public bool ShowShortcutExtensions { get; set; }
+
+    // 自启动时直接最小化到通知区域（不弹出管理面板窗口）。
+    // 默认开启：开机自启的用户通常只想让抽屉静默恢复。
+    public bool StartMinimizedToTray { get; set; } = true;
+
+    // 关闭管理面板窗口时最小化到后台（保持抽屉运行），而不是弹出确认框。
+    // 默认关闭，保持原有的「每次关闭都询问」行为。
+    public bool CloseMinimizesToTray { get; set; }
     public AppTheme Theme { get; set; }
     public ColorMode ColorMode { get; set; }
     public string? SelectedId { get; set; }

@@ -1,6 +1,6 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 param(
-    [string]$Version = '1.1.3',
+    [string]$Version = '1.1.4',
     [switch]$FrameworkDependent,
     [switch]$Installer,
     [string]$InnoSetupCompiler

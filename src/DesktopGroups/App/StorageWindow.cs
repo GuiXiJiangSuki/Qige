@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -644,7 +644,17 @@ internal sealed partial class StorageWindow : Window
     {
         if (startup == null || StartupBox == null) return;
         updating = true;
-        try { StartupBox.IsChecked = startup.Enabled; }
+        try
+        {
+            // 每次刷新前把「登录时最小化」设置同步给注册对象，
+            // 保证后续 SetEnabled 生成正确的命令行参数。
+            startup.BackgroundOnStartup = catalog.Settings.StartMinimizedToTray;
+            StartupBox.IsChecked = startup.Enabled;
+            if (StartMinimizedBox != null)
+                StartMinimizedBox.IsChecked = catalog.Settings.StartMinimizedToTray;
+            if (CloseMinimizesBox != null)
+                CloseMinimizesBox.IsChecked = catalog.Settings.CloseMinimizesToTray;
+        }
         catch (Exception exception) { Status(exception.Message); }
         finally { updating = false; }
     }
@@ -665,6 +675,16 @@ internal sealed partial class StorageWindow : Window
     {
         if (!exitRequested && !sessionEnding)
         {
+            // 「关闭时保持后台运行」开关打开 → 直接收起到托盘，不弹确认框。
+            // 托盘不可用时回退到原有的确认框，避免窗口无法关闭。
+            if (catalog.Settings.CloseMinimizesToTray && tray?.EnsureAvailable() == true)
+            {
+                e.Cancel = true;
+                DismissModal();
+                Status("已收起到系统托盘，双击栖格图标可重新打开。");
+                Hide();
+                return;
+            }
             e.Cancel = true;
             ShowModal(CloseBox);
             return;

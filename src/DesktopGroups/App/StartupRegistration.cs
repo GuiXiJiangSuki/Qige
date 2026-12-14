@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -17,10 +17,28 @@ internal sealed class StartupRegistration
 {
     private readonly IStartupValue registry;
     private readonly IStartupValue? tasks;
+    private readonly string executable;
+    private readonly string dataRoot;
     public string ValueName { get; }
-    public string Command { get; }
+
+    // 是否在登录启动时静默进托盘（决定命令里是否附带 --background）。
+    // 由 DrawerCatalog.Settings.StartMinimizedToTray 驱动。
+    public bool BackgroundOnStartup { get; set; } = true;
+
+    // 启动命令：--background 表示静默进托盘，不带则登录后直接显示管理面板
+    public string Command =>
+        $"\"{executable}\" --data-dir \"{dataRoot}\"{(BackgroundOnStartup ? " --background" : "")}";
+
     private bool RunDisabled(string name) => registry is CurrentUserStartup current && current.IsDisabled(name);
-    public bool Enabled => tasks?.Read(ValueName) == Command || (registry.Read(ValueName) == Command && !RunDisabled(ValueName));
+
+    // 兼容两种命令形式：带与不带 --background 都算「已启用」
+    private bool Matches(string? value) =>
+        value == Command
+        || value == $"\"{executable}\" --data-dir \"{dataRoot}\""
+        || value == $"\"{executable}\" --data-dir \"{dataRoot}\" --background";
+
+    public bool Enabled => tasks?.Read(ValueName) is { } t ? Matches(t)
+        : Matches(registry.Read(ValueName)) && !RunDisabled(ValueName);
 
     public StartupRegistration(AppStorage storage, string? executable = null, IStartupValue? registry = null, IStartupValue? tasks = null)
     {
@@ -30,7 +48,8 @@ internal sealed class StartupRegistration
             !executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             throw new IOException("开机启动只能指向安装目录内的程序。");
         ValueName = "Qige-" + ProjectId(storage.Root);
-        Command = $"\"{executable}\" --data-dir \"{storage.Root}\" --background";
+        this.executable = executable;
+        dataRoot = storage.Root;
         this.tasks = tasks ?? (registry == null ? new LogonStartup(executable, storage.Root, Command) : null);
     }
 

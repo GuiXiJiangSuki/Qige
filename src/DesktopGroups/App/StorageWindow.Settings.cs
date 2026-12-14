@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -24,6 +24,8 @@ internal sealed partial class StorageWindow
         RefreshStartup(); RefreshBackupControls(); _ = RefreshBackupListAsync();
         SnapBox.IsChecked = catalog.Settings.SnapEnabled;
         ShortcutExtensionsBox.IsChecked = catalog.Settings.ShowShortcutExtensions;
+        StartMinimizedBox.IsChecked = catalog.Settings.StartMinimizedToTray;
+        CloseMinimizesBox.IsChecked = catalog.Settings.CloseMinimizesToTray;
         SelectSettingsSection(section);
         ShowModal(SettingsBox);
         (section == SettingsSection.General ? GeneralSettingsTab
@@ -63,6 +65,30 @@ internal sealed partial class StorageWindow
         }
         foreach (var runtime in runtimes.Values) RefreshItems(runtime);
         Status(show ? "已显示快捷方式后缀。" : "已隐藏快捷方式后缀。");
+    });
+
+    // 登录时保持后台运行开关：
+    //   true  => 自启动命令带 --background，登录后静默进托盘
+    //   false => 不带该参数，登录后直接显示管理面板
+    // 切换后需要重新注册一次，因为命令行参数变了。
+    private void StartMinimizedClick(object sender, RoutedEventArgs e) => Try(() =>
+    {
+        catalog.Settings.StartMinimizedToTray = StartMinimizedBox.IsChecked == true;
+        catalog.Save();
+        // 自启动任务里写死了 --background，改完要重新注册一次
+        startup?.SetEnabled(startup.Enabled);
+        Status(catalog.Settings.StartMinimizedToTray
+            ? "登录后将直接在后台运行。"
+            : "登录后将打开管理面板。");
+    });
+
+    private void CloseMinimizesClick(object sender, RoutedEventArgs e) => Try(() =>
+    {
+        catalog.Settings.CloseMinimizesToTray = CloseMinimizesBox.IsChecked == true;
+        catalog.Save();
+        Status(catalog.Settings.CloseMinimizesToTray
+            ? "关闭窗口时将最小化到通知区域。"
+            : "关闭窗口时将询问如何处理。");
     });
 
     private void SettingsClick(object sender, RoutedEventArgs e) => ShowSettings();
