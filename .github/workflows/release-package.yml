@@ -29,13 +29,43 @@ jobs:
       - name: Install Inno Setup
         shell: pwsh
         run: |
-          choco install innosetup --yes --no-progress
+          choco install innosetup --yes --no-progress || $null = $true
+
           $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { $iscc = 'C:\Program Files\Inno Setup 6\ISCC.exe' }
           if (-not (Test-Path $iscc)) {
-            $iscc = 'C:\Program Files\Inno Setup 6\ISCC.exe'
+            # choco 安装失败时退回官方下载
+            $url = 'https://jrsoftware.org/download.php/is.exe'
+            Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\innosetup.exe" -UseBasicParsing
+            Start-Process -FilePath "$env:TEMP\innosetup.exe" `
+              -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+            if (-not (Test-Path $iscc)) { $iscc = 'C:\Program Files\Inno Setup 6\ISCC.exe' }
           }
           if (-not (Test-Path $iscc)) { throw 'Inno Setup not found' }
           Write-Host "ISCC: $iscc"
+
+          # ⚠️ choco 版 Inno Setup 不包含非英文语言包，但 Qige.iss 引用了
+          #    compiler:Languages\ChineseSimplified.isl，缺文件会直接构建失败。
+          #    这里从 Inno Setup 官方仓库补下载简体中文语言文件。
+          $langDir = Join-Path (Split-Path $iscc) 'Languages'
+          New-Item -ItemType Directory -Force -Path $langDir | Out-Null
+          $isl = Join-Path $langDir 'ChineseSimplified.isl'
+          if (-not (Test-Path $isl)) {
+            # 已实测：Official 路径返回 200（21KB），Unofficial 路径 404
+            $urls = @(
+              'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/ChineseSimplified.isl',
+              'https://raw.githubusercontent.com/jrsoftware/issrc/main/Files/Languages/Unofficial/ChineseSimplified.isl'
+            )
+            $ok = $false
+            foreach ($u in $urls) {
+              try {
+                Invoke-WebRequest -Uri $u -OutFile $isl -UseBasicParsing -TimeoutSec 60
+                if ((Test-Path $isl) -and ((Get-Item $isl).Length -gt 1000)) { $ok = $true; break }
+              } catch { Write-Host "下载失败: $u" }
+            }
+            if (-not $ok) { throw '无法获取 ChineseSimplified.isl 语言文件' }
+          }
+          Write-Host "语言文件: $isl  ($((Get-Item $isl).Length) bytes)"
 
       - name: Resolve version
         id: ver
